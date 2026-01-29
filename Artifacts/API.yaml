@@ -1,0 +1,272 @@
+openapi: 3.0.0
+info:
+  title: AWS Clone API
+  description: API specification for AWS Clone core services (IAM, EC2-lite, S3-lite).
+  version: 1.0.0
+
+servers:
+  - url: https://api.awsclone.local/v1
+    description: Production gateway
+
+components:
+  securitySchemes:
+    sigv4:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: AWS Signature Version 4 authentication.
+    basicAuth:
+      type: http
+      scheme: basic
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        Code:
+          type: string
+        Message:
+          type: string
+      required:
+        - Code
+        - Message
+
+    User:
+      type: object
+      properties:
+        UserName:
+          type: string
+        UserId:
+          type: string
+        Arn:
+          type: string
+        CreateDate:
+          type: string
+          format: date-time
+
+    Instance:
+      type: object
+      properties:
+        InstanceId:
+          type: string
+        ImageId:
+          type: string
+        State:
+          type: string
+          enum: [pending, running, shutting-down, terminated, stopping, stopped]
+        InstanceType:
+          type: string
+        PrivateIpAddress:
+          type: string
+
+    Bucket:
+      type: object
+      properties:
+        Name:
+          type: string
+        CreationDate:
+          type: string
+          format: date-time
+
+    S3Object:
+      type: object
+      properties:
+        Key:
+          type: string
+        LastModified:
+          type: string
+          format: date-time
+        ETag:
+          type: string
+        Size:
+          type: integer
+        StorageClass:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+security:
+  - sigv4: []
+
+paths:
+  /iam:
+    post:
+      operationId: IAMOperation
+      summary: IAM Operations
+      description: Single endpoint for IAM actions based on the Action query parameter.
+      parameters:
+        - name: Action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [CreateUser, DeleteUser, ListUsers, PutUserPolicy]
+      responses:
+        '200':
+          description: Successful execution of the action.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/User'
+                  - type: object
+                    properties:
+                      Users:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ec2:
+    post:
+      operationId: EC2Operation
+      summary: EC2 Operations
+      description: Single endpoint for EC2 actions based on the Action query parameter.
+      parameters:
+        - name: Action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [RunInstances, StartInstances, StopInstances, TerminateInstances, DescribeInstances]
+      responses:
+        '200':
+          description: Successful execution of the action.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Instance'
+                  - type: object
+                    properties:
+                      Reservations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            Instances:
+                              type: array
+                              items:
+                                $ref: '#/components/schemas/Instance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /:
+    get:
+      operationId: ListBuckets
+      summary: List Buckets
+      description: Returns a list of all buckets owned by the authenticated sender of the request.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  Buckets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Bucket'
+
+  /{bucket}:
+    parameters:
+      - name: bucket
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: ListObjects
+      summary: List Objects
+      description: Returns some or all (up to 1,000) of the objects in a bucket.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  Contents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/S3Object'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: CreateBucket
+      summary: Create Bucket
+      responses:
+        '200':
+          description: Bucket created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      operationId: DeleteBucket
+      summary: Delete Bucket
+      responses:
+        '204':
+          description: Bucket deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /{bucket}/{key}:
+    parameters:
+      - name: bucket
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: PutObject
+      summary: Put Object
+      responses:
+        '200':
+          description: Object uploaded
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      operationId: GetObject
+      summary: Get Object
+      responses:
+        '200':
+          description: Object data
+          content:
+            application/octet-stream: {}
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: DeleteObject
+      summary: Delete Object
+      responses:
+        '204':
+          description: Object deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
