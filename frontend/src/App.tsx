@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Layout, Server, Database, Shield, Activity, ChevronRight, Plus, Search } from 'lucide-react';
+import { Layout, Server, Database, Shield, Activity, Plus, Search } from 'lucide-react';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -45,9 +45,9 @@ const App: React.FC = () => {
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-              <input 
-                type="text" 
-                placeholder="Search resources..." 
+              <input
+                type="text"
+                placeholder="Search resources..."
                 style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '8px', padding: '0.5rem 1rem 0.5rem 2.5rem', color: 'white', width: '280px' }}
               />
             </div>
@@ -138,26 +138,62 @@ const S3View = () => (
   </div>
 );
 
-const IAMView = () => (
-  <div className="glass-card">
-    <h3 style={{ marginBottom: '1.5rem' }}>Users</h3>
-    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <thead>
-        <tr style={{ textAlign: 'left', borderBottom: '1px solid #334155', color: '#64748b' }}>
-          <th style={{ padding: '0.75rem' }}>User Name</th>
-          <th style={{ padding: '0.75rem' }}>Groups</th>
-          <th style={{ padding: '0.75rem' }}>Last Activity</th>
-          <th style={{ padding: '0.75rem' }}>Created At</th>
-        </tr>
-      </thead>
-      <tbody>
-        <IAMUserRow name="admin" groups="Admins, Developers" activity="Today" created="2023-01-10" />
-        <IAMUserRow name="developer-1" groups="Developers" activity="2 hours ago" created="2023-05-15" />
-        <IAMUserRow name="billing-app" groups="Finance" activity="1 hour ago" created="2023-08-22" />
-      </tbody>
-    </table>
-  </div>
-);
+const IAMView = () => {
+  const [showCreate, setShowCreate] = useState(false);
+  const [username, setUsername] = useState('');
+
+  const handleCreate = async () => {
+    // API call would go here
+    console.log("Creating user:", username);
+    setShowCreate(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>
+        <button className="btn btn-primary" onClick={() => setShowCreate(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Plus size={18} /> Create User
+        </button>
+      </div>
+
+      {showCreate && (
+        <div className="glass-card" style={{ marginBottom: '1.5rem', animation: 'fadeIn 0.3s ease' }}>
+          <h3>Add New IAM User</h3>
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '1rem' }}>
+            <input
+              type="text"
+              placeholder="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              style={{ flex: 1, background: '#1e293b', border: '1px solid #334155', borderRadius: '8px', padding: '0.5rem 1rem', color: 'white' }}
+            />
+            <button className="btn btn-primary" onClick={handleCreate}>Create</button>
+            <button className="btn" style={{ background: '#334155' }} onClick={() => setShowCreate(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      <div className="glass-card">
+        <h3 style={{ marginBottom: '1.5rem' }}>Users</h3>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ textAlign: 'left', borderBottom: '1px solid #334155', color: '#64748b' }}>
+              <th style={{ padding: '0.75rem' }}>User Name</th>
+              <th style={{ padding: '0.75rem' }}>Groups</th>
+              <th style={{ padding: '0.75rem' }}>Last Activity</th>
+              <th style={{ padding: '0.75rem' }}>Created At</th>
+            </tr>
+          </thead>
+          <tbody>
+            <IAMUserRow name="admin" groups="Admins, Developers" activity="Today" created="2023-01-10" />
+            <IAMUserRow name="developer-1" groups="Developers" activity="2 hours ago" created="2023-05-15" />
+            <IAMUserRow name="billing-app" groups="Finance" activity="1 hour ago" created="2023-08-22" />
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
 
 const StatCard = ({ label, value, sub }: any) => (
   <div className="glass-card">
